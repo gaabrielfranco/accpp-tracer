@@ -2,6 +2,147 @@
 
 All notable changes to `accpp-tracer` are documented here.
 
+## [0.5.0] - 2026-10-21
+
+### Changed
+
+- **New defaults: MLP expansion, value inputs and frozen-necessity pruning are
+  on.** `Tracer.trace`, `trace_from_cache` and `trace_from_probe` now default
+  to `mlp_expansion=True, value_inputs=True, prune=True`; `False` (or `None`)
+  turns each off. Plain ACC++ (the pre-0.5.0 default) is
+  `mlp_expansion=False, value_inputs=False, prune=False`. `mlp_expansion=True`
+  is off for a model without MLPs.
+- **Default `MLPExpansionOptions.min_flow` is now 1e-3** (was `None`).
+  `mode="per_reader"` / `"merged"` need `min_flow=None` (the error says so).
+- The existing tests pass the off-flags (and `min_flow=None`) explicitly; all
+  golden files are unchanged.
+
+### Added
+
+- **Frozen-necessity pruning** (module `accpp_tracer.prune`: `PruneOptions`,
+  `prune_by_necessity`, `FrozenPruner`; `prune=` on the trace methods). The
+  trace is run tightly (query/key greedy depth `kappa=0.2`, MLP `eps=0.05`,
+  value `eps=0.02`, `k_max=40`); every head or MLP output at a position gets a
+  frozen necessity (the objective's drop when its traced signals are removed
+  with the rest of the model frozen; one forward pass each) and nodes below
+  `theta=0.01` are dropped. Objectives: the real logit (difference) for linear
+  seeding from `trace`, `ln_final(x) . d` from `trace_from_cache`, the
+  log-likelihood J (normalised by its completeness) for probability-aware
+  seeding, and the probe readout for `trace_from_probe`. Two exactness checks
+  run on every trace. `G.graph["prune"]` records necessities, the kept set,
+  frozen scores and checks; `return_full=True` returns the annotated full
+  trace. Reproduces the research pipeline of the flow report §12
+  (`signal_prune.py`, script 44 of mlp-upstream-tracing-accpp; checked by its
+  script 45): on 120 GPT-2 and 20 Gemma-2-2B IOI version-prompt cases the
+  necessities agree to 5e-5 and the pruned sets are identical except three
+  threshold ties (one node each, with necessity within 2e-6 of 0.01).
+- `kappa` (and `stats`) on `trace_firing`: continue the greedy below the
+  attention threshold, to `u + kappa (thresh - u)`; `kappa=1` (default) is
+  ACC++.
+
+### Changed (unreleased in 0.4.x)
+
+- **Default `MLPExpansionOptions.tau` is now 0.25** (was 0.01). On Gemma-2-2B
+  IOI it keeps at least 99% of the flow-weighted head firings of the 0.01
+  graph and needs 1,732-1,955 MLP traces, where `tau <= 0.10` hit a 3,000-trace
+  cap. Pass `tau=0.01` for the old behaviour. The MLP-expansion golden graphs
+  (all three modes) were regenerated.
+
+### Fixed
+
+- `_orth` (Algorithm 1's row-space basis) falls back to LAPACK's `gesvd` driver
+  when the default SVD (`gesdd`) fails to converge, and raises a clear error on
+  non-finite input. The failure occurred once in a long GPT-2 value-input run.
+
+### Added
+
+- **Value inputs** (`value_inputs=` on `Tracer.trace`, `trace_from_cache`,
+  `trace_from_probe`; `ValueInputOptions`; module `accpp_tracer.value`): a
+  firing's value input is traced as a third input type (`type="v"` edges), by
+  pulling its readers' operators back through `A W_V W_O` and greedily
+  selecting the components at its source position. Selected heads and MLPs are
+  traced in turn. Runs in the global layer-ordered scheduler (with or without
+  MLP expansion); root flow splits a firing's flow between its query/key and
+  value inputs (`flow_share`). Off by default; graphs are then unchanged.
+  `circuit_to_html` draws value edges dash-dotted.
+- **`MLPExpansionOptions.min_flow`** (path-summed mode; default `None` = off):
+  flow-ordered expansion. Every node gets a root flow (the objective has 1;
+  each expanded node splits its flow over its in-edges in proportion to
+  `|weight|`). Head firings and MLP nodes are expanded in one global
+  decreasing-layer order, and nodes with flow below `min_flow` are not
+  expanded. Nodes carry `flow`; `G.graph["flow"]` records where the
+  objective's flow ends. The ACC++ recursion (`_trace_recursive`,
+  `_add_seeds_to_graph`) gained a `defer` argument used by the scheduler.
+  With `min_flow=None` graphs are unchanged.
+- **`MLPExpansionOptions.min_flow_scope`** (`"global"` default, or `"layer"`): with
+  `"layer"`, the threshold is `min_flow` times the total flow at the node's stage
+  (one layer's MLP nodes, or its attention-side nodes), computed when the
+  scheduler reaches the stage. `G.graph["flow"]` records `scope` and the
+  `stage_totals`.
+- `circuit_to_html` shows a node's root flow on hover when present.
+
+## [0.4.0] — 2026-10-19
+
+MLP expansion: the tracer can now continue upstream through MLP nodes
+(Algorithm 1 of the MLP upstream-tracing report). Off by default; with it off,
+graphs are identical to 0.3.0.
+
+### Added
+
+- **`mlp_expansion`** parameter on `Tracer.trace`, `trace_from_cache` and
+  `trace_from_probe`: `None`/`False` (off), `True` (defaults), or an
+  `MLPExpansionOptions`. Two modes:
+  - `"path_summed"` (default): one trace per (first-hop reader, MLP node).
+    The MLP's operator is the sum of the operators of all kept paths into it,
+    i.e. its total linearized influence on the reader. Nodes are
+    `(layer, "MLP", tok, tok, (reader_step,))`, and the size is bounded by
+    readers × layers;
+  - `"per_reader"`: one trace per reader *path*, as MLP *occurrence* nodes
+    `(layer, "MLP", tok, tok, reader_path)`. This can grow exponentially
+    with MLP chain depth;
+  - `"merged"`: one trace per MLP node against all its readers.
+
+  Optional `prune_head_inputs` (the tau rule for selected head inputs, before
+  ACC++ recursion) and `bos_leaf` (position 0 is a leaf).
+  Policy defaults: `eps=0.1`, `eps_soft=0.25`, bias-overshoot leaf, `tau=0.01`
+  both-below pruning with a joint-removal check, MLP 0 a leaf. MLPs read by
+  the root objective or a probe are expanded with a rank-1 reader (the logit
+  direction; for prob seeding, the IG-averaged gradient, which is exact for
+  the seed weight; the probe direction).
+- **`Tracer.trace_mlp_edge`**: Level-1 trace of one MLP → head edge.
+- **`accpp_tracer.mlp`** module:
+  - `get_mlp_spec` / `MLPSpec` detect the MLP architecture from `model.cfg`:
+    standard or gated, post-MLP RMSNorm, parallel attention+MLP;
+  - `mlp_input_components` gives the exact input decomposition;
+  - `MLPSite` holds the path-average Jacobian, matrix-free: a closed form for
+    standard MLPs, Gauss–Legendre per-neuron integrals for gated MLPs, and
+    quadrature for post-norm sites;
+  - `run_algorithm1`, `head_reader_operator`.
+- **`accpp_tracer.mlp_expand`** module: the graph expansion engine.
+- `combine_prompt_graphs(..., collapse_mlp_occurrences=False)`.
+- Tests: `tests/test_mlp.py`. These cover invariants on gpt2, pythia, qwen and
+  tiny Gemma-2 / Llama / parallel models; parity with the report (Edge A:
+  22 components, R_sig 0.0895); all three modes; options; and edge cases.
+  Path-summed tests check that each traced target equals the explicit sum
+  over every kept DAG path, that single-path MLPs are traced exactly as in
+  per-reader mode, the union coordinates, and the DAG real-chain removal
+  against a hand-built pass. There are six new goldens, two per mode.
+
+### Changed
+
+- `combine_prompt_graphs` matches parallel edges by `(u, v, type)` and counts
+  a node at most once per prompt. Results on plain d/s graphs are unchanged.
+- `edges_from_graph` resolves an upstream MLP occurrence to its MLP and skips
+  `"m"` edges.
+- `circuit_to_html` and `format_graph_cytoscape_by_token_pos` handle MLP
+  occurrences and `"m"` edges.
+
+### Notes
+
+- For RoPE models, the subspace a head reads through its selected singular
+  vectors is `W_Q R_pᵀ W_Q⁺ U_svs` (or the key-side analogue), not `U_svs`.
+  MLP expansion uses the former. The `"raw"` signal flavor remains unrotated.
+
 ## [0.3.0] — 2026-06-10
 
 Probability-aware seeding. Seeds are now selected (by default) as the minimal

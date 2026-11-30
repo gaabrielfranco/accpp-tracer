@@ -1,0 +1,719 @@
+{
+ "nodes": {
+  "(23, 'MLP', ' to (1)', ' to (1)')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.04717407039421157
+  },
+  "(\"Prob ' Mary'\", ' to (1)')": {},
+  "(23, 9, ' to (1)', ' Mary')": {
+   "attn_weight": 0.4534204304218292
+  },
+  "(0, 'AH offset', ' to (1)', ' to (1)')": {},
+  "(22, 'MLP', ' to (1)', ' to (1)')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.09050648894103655
+  },
+  "(21, 'MLP', ' Mary', ' Mary')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.03495478791224645
+  },
+  "(23, 'AH bias', ' to (1)', ' to (1)')": {},
+  "(23, 1, ' to (1)', ' to (1)')": {
+   "attn_weight": 0.9974864721298218
+  },
+  "(21, 'AH bias', ' to (1)', ' to (1)')": {},
+  "(20, 'AH bias', ' to (1)', ' to (1)')": {},
+  "(18, 'MLP', ' to (1)', ' to (1)')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.0757229428891487
+  },
+  "(20, 'MLP', ' to (1)', ' to (1)')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.024135910642299013
+  },
+  "(21, 'MLP', ' to (1)', ' to (1)')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.009180962604565407
+  },
+  "(19, 'MLP', ' to (1)', ' to (1)')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.09043967130258412
+  },
+  "(16, 'MLP', ' to (1)', ' to (1)')": {
+   "mlp_decision": "pruned"
+  },
+  "(20, 'AH bias', ' Mary', ' Mary')": {},
+  "(21, 'AH bias', ' Mary', ' Mary')": {},
+  "(19, 'MLP', ' Mary', ' Mary')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.067951926525631
+  },
+  "(6, 'AH bias', ' to (1)', ' to (1)')": {},
+  "(8, 'AH bias', ' to (1)', ' to (1)')": {},
+  "(17, 'AH bias', ' to (1)', ' to (1)')": {},
+  "(6, 'AH bias', ' Mary', ' Mary')": {},
+  "(16, 'MLP', ' Mary', ' Mary')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.08946822632178408
+  },
+  "(8, 0, ' Mary', 'When')": {
+   "attn_weight": 0.874777615070343
+  },
+  "(5, 'MLP', ' to (1)', ' to (1)')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.03891780741616446
+  },
+  "(5, 'AH bias', ' to (1)', ' to (1)')": {},
+  "(17, 'MLP', ' to (1)', ' to (1)')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.02950110834933113
+  },
+  "(7, 'AH bias', ' to (1)', ' to (1)')": {},
+  "(0, 'MLP', ' to (1)', ' to (1)')": {
+   "mlp_decision": "leaf (MLP 0)"
+  },
+  "(5, 'MLP', ' Mary', ' Mary')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.04492458780373117
+  },
+  "(10, 'MLP', ' Mary', ' Mary')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.0751147158655889
+  },
+  "(6, 10, ' Mary', 'When')": {
+   "attn_weight": 0.9046871066093445
+  },
+  "(6, 12, ' Mary', ' Mary')": {
+   "attn_weight": 0.265664279460907
+  },
+  "(6, 13, ' Mary', 'When')": {
+   "attn_weight": 0.961311936378479
+  },
+  "(4, 'AH bias', ' Mary', ' Mary')": {},
+  "(3, 'MLP', ' Mary', ' Mary')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.02061331245925487
+  },
+  "(7, 'MLP', ' Mary', ' Mary')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.08615843921982791
+  },
+  "(10, 'AH bias', ' Mary', ' Mary')": {},
+  "(4, 12, ' Mary', ' Mary')": {
+   "attn_weight": 0.7660465240478516
+  },
+  "(5, 9, ' Mary', 'When')": {
+   "attn_weight": 0.7363715767860413
+  },
+  "(6, 2, ' Mary', 'When')": {
+   "attn_weight": 0.8167007565498352
+  },
+  "(7, 'AH bias', ' Mary', ' Mary')": {},
+  "(5, 8, ' Mary', 'When')": {
+   "attn_weight": 0.9709891080856323
+  },
+  "(5, 7, ' Mary', 'When')": {
+   "attn_weight": 0.9847046136856079
+  },
+  "(4, 'AH bias', ' to (1)', ' to (1)')": {},
+  "(1, 'AH bias', ' to (1)', ' to (1)')": {},
+  "(0, 'MLP', ' Mary', ' Mary')": {
+   "mlp_decision": "leaf (MLP 0)"
+  },
+  "(2, 'MLP', ' Mary', ' Mary')": {
+   "mlp_decision": "expand",
+   "mlp_R_sig": 0.061491806406939756
+  },
+  "(2, 1, ' Mary', 'When')": {
+   "attn_weight": 0.7114704251289368
+  },
+  "(2, 8, ' Mary', ' Mary')": {
+   "attn_weight": 0.7995120286941528
+  },
+  "(2, 6, ' Mary', 'When')": {
+   "attn_weight": 0.9443567991256714
+  },
+  "(2, 7, ' Mary', 'When')": {
+   "attn_weight": 0.9884797930717468
+  },
+  "(2, 5, ' Mary', ' Mary')": {
+   "attn_weight": 0.9690865278244019
+  }
+ },
+ "edges": [
+  {
+   "u": "(0, 'AH offset', ' to (1)', ' to (1)')",
+   "v": "(23, 1, ' to (1)', ' to (1)')",
+   "type": "d",
+   "svs_used": "[63, 51, 60, 62, 61, 50, 58, 55, 38, 56]",
+   "weight": 0.6011042147874832
+  },
+  {
+   "u": "(0, 'AH offset', ' to (1)', ' to (1)')",
+   "v": "(23, 1, ' to (1)', ' to (1)')",
+   "type": "s",
+   "svs_used": "[62]",
+   "weight": 0.02939295768737793
+  },
+  {
+   "u": "(0, 'AH offset', ' to (1)', ' to (1)')",
+   "v": "(23, 9, ' to (1)', ' Mary')",
+   "type": "d",
+   "svs_used": "[16]",
+   "weight": 0.26918649673461914
+  },
+  {
+   "u": "(0, 'MLP', ' Mary', ' Mary')",
+   "v": "(3, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.301739901304245,
+   "rank": 0,
+   "child_decision": "expanded (both)"
+  },
+  {
+   "u": "(0, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(17, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.327858567237854,
+   "rank": 1,
+   "child_decision": "expanded (both)"
+  },
+  {
+   "u": "(1, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(5, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.09642834961414337,
+   "rank": 2
+  },
+  {
+   "u": "(10, 'AH bias', ' Mary', ' Mary')",
+   "v": "(10, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.10678796470165253,
+   "rank": 5
+  },
+  {
+   "u": "(10, 'MLP', ' Mary', ' Mary')",
+   "v": "(16, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.19991078972816467,
+   "rank": 1,
+   "child_decision": "expanded (real)"
+  },
+  {
+   "u": "(16, 'MLP', ' Mary', ' Mary')",
+   "v": "(19, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.2893228828907013,
+   "rank": 1,
+   "child_decision": "expanded (both)"
+  },
+  {
+   "u": "(16, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(22, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.04620468616485596,
+   "rank": 2,
+   "child_decision": "pruned"
+  },
+  {
+   "u": "(17, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(17, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.33583372831344604,
+   "rank": 0
+  },
+  {
+   "u": "(17, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(20, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.10112279653549194,
+   "rank": 3
+  },
+  {
+   "u": "(17, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(18, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.31791427731513977,
+   "rank": 0,
+   "child_decision": "expanded (both)"
+  },
+  {
+   "u": "(18, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(19, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.29456624388694763,
+   "rank": 0,
+   "child_decision": "expanded (both)"
+  },
+  {
+   "u": "(18, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(23, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.07964558899402618,
+   "rank": 4,
+   "child_decision": "pruned"
+  },
+  {
+   "u": "(19, 'MLP', ' Mary', ' Mary')",
+   "v": "(21, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.1528090387582779,
+   "rank": 2,
+   "child_decision": "expanded (real)"
+  },
+  {
+   "u": "(19, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(20, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.1723785251379013,
+   "rank": 1,
+   "child_decision": "expanded (real)"
+  },
+  {
+   "u": "(19, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(22, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.10089951753616333,
+   "rank": 1,
+   "child_decision": "pruned"
+  },
+  {
+   "u": "(2, 'MLP', ' Mary', ' Mary')",
+   "v": "(3, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.15802881121635437,
+   "rank": 1,
+   "child_decision": "expanded (real)"
+  },
+  {
+   "u": "(2, 1, ' Mary', 'When')",
+   "v": "(3, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.10954401642084122,
+   "rank": 2
+  },
+  {
+   "u": "(2, 5, ' Mary', ' Mary')",
+   "v": "(2, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.07558136433362961,
+   "rank": 3
+  },
+  {
+   "u": "(2, 6, ' Mary', 'When')",
+   "v": "(2, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.21506883203983307,
+   "rank": 1
+  },
+  {
+   "u": "(2, 7, ' Mary', 'When')",
+   "v": "(2, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.18932954967021942,
+   "rank": 2
+  },
+  {
+   "u": "(2, 8, ' Mary', ' Mary')",
+   "v": "(2, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.242252379655838,
+   "rank": 0
+  },
+  {
+   "u": "(20, 'AH bias', ' Mary', ' Mary')",
+   "v": "(21, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.19372490048408508,
+   "rank": 0
+  },
+  {
+   "u": "(20, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(20, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.18084624409675598,
+   "rank": 0
+  },
+  {
+   "u": "(20, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(21, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.13953155279159546,
+   "rank": 3
+  },
+  {
+   "u": "(20, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(23, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.3326578736305237,
+   "rank": 3
+  },
+  {
+   "u": "(20, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(21, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.33808258175849915,
+   "rank": 1,
+   "child_decision": "expanded (both)"
+  },
+  {
+   "u": "(20, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(23, 1, ' to (1)', ' to (1)')",
+   "type": "d",
+   "svs_used": "[60]",
+   "weight": 0.051530271768569946
+  },
+  {
+   "u": "(21, 'AH bias', ' Mary', ' Mary')",
+   "v": "(21, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.1928122639656067,
+   "rank": 1
+  },
+  {
+   "u": "(21, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(21, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.3813723921775818,
+   "rank": 0
+  },
+  {
+   "u": "(21, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(22, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.5188401341438293,
+   "rank": 0
+  },
+  {
+   "u": "(21, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(23, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.4495908319950104,
+   "rank": 2
+  },
+  {
+   "u": "(21, 'MLP', ' Mary', ' Mary')",
+   "v": "(23, 9, ' to (1)', ' Mary')",
+   "type": "s",
+   "svs_used": "[16]",
+   "weight": 0.4534201454675042
+  },
+  {
+   "u": "(21, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(23, 1, ' to (1)', ' to (1)')",
+   "type": "s",
+   "svs_used": "[59]",
+   "weight": 0.9680902354648424
+  },
+  {
+   "u": "(22, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(\"Prob ' Mary'\", ' to (1)')",
+   "type": "d",
+   "svs_used": null,
+   "weight": 2.21919584274292
+  },
+  {
+   "u": "(22, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(23, 1, ' to (1)', ' to (1)')",
+   "type": "d",
+   "svs_used": "[51, 60]",
+   "weight": 0.19633059203624725
+  },
+  {
+   "u": "(22, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(23, 9, ' to (1)', ' Mary')",
+   "type": "d",
+   "svs_used": "[13]",
+   "weight": 0.04870563745498657
+  },
+  {
+   "u": "(23, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(\"Prob ' Mary'\", ' to (1)')",
+   "type": "d",
+   "svs_used": null,
+   "weight": 1.4746406078338623
+  },
+  {
+   "u": "(23, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(23, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 1.2985661029815674,
+   "rank": 0
+  },
+  {
+   "u": "(23, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(\"Prob ' Mary'\", ' to (1)')",
+   "type": "d",
+   "svs_used": null,
+   "weight": 3.603602170944214
+  },
+  {
+   "u": "(23, 1, ' to (1)', ' to (1)')",
+   "v": "(23, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -1.522457480430603,
+   "rank": 1
+  },
+  {
+   "u": "(23, 9, ' to (1)', ' Mary')",
+   "v": "(\"Prob ' Mary'\", ' to (1)')",
+   "type": "d",
+   "svs_used": null,
+   "weight": 2.318361282348633
+  },
+  {
+   "u": "(3, 'MLP', ' Mary', ' Mary')",
+   "v": "(10, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.2344704419374466,
+   "rank": 3,
+   "child_decision": "expanded (real)"
+  },
+  {
+   "u": "(3, 'MLP', ' Mary', ' Mary')",
+   "v": "(5, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.43686479330062866,
+   "rank": 0,
+   "child_decision": "expanded (both)"
+  },
+  {
+   "u": "(4, 'AH bias', ' Mary', ' Mary')",
+   "v": "(10, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.3347850441932678,
+   "rank": 2
+  },
+  {
+   "u": "(4, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(5, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.26864540576934814,
+   "rank": 1
+  },
+  {
+   "u": "(4, 12, ' Mary', ' Mary')",
+   "v": "(7, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.9958727359771729,
+   "rank": 0
+  },
+  {
+   "u": "(5, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(18, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.2791898548603058,
+   "rank": 1
+  },
+  {
+   "u": "(5, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(19, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.07501943409442902,
+   "rank": 2
+  },
+  {
+   "u": "(5, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(5, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.44848859310150146,
+   "rank": 0
+  },
+  {
+   "u": "(5, 'MLP', ' Mary', ' Mary')",
+   "v": "(16, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.4298970103263855,
+   "rank": 0,
+   "child_decision": "expanded (both)"
+  },
+  {
+   "u": "(5, 'MLP', ' to (1)', ' to (1)')",
+   "v": "(19, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.24692091345787048,
+   "rank": 1,
+   "child_decision": "expanded (real)"
+  },
+  {
+   "u": "(5, 7, ' Mary', 'When')",
+   "v": "(5, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.11435999721288681,
+   "rank": 2
+  },
+  {
+   "u": "(5, 8, ' Mary', 'When')",
+   "v": "(5, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.3355613052845001,
+   "rank": 1
+  },
+  {
+   "u": "(5, 9, ' Mary', 'When')",
+   "v": "(7, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.5334982872009277,
+   "rank": 1
+  },
+  {
+   "u": "(6, 'AH bias', ' Mary', ' Mary')",
+   "v": "(10, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.9862596392631531,
+   "rank": 0
+  },
+  {
+   "u": "(6, 'AH bias', ' Mary', ' Mary')",
+   "v": "(19, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.35322582721710205,
+   "rank": 0
+  },
+  {
+   "u": "(6, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(18, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.10933590680360794,
+   "rank": 2
+  },
+  {
+   "u": "(6, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(21, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.2895902097225189,
+   "rank": 2
+  },
+  {
+   "u": "(6, 10, ' Mary', 'When')",
+   "v": "(16, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.13813401758670807,
+   "rank": 2
+  },
+  {
+   "u": "(6, 12, ' Mary', ' Mary')",
+   "v": "(16, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.111406110227108,
+   "rank": 3
+  },
+  {
+   "u": "(6, 13, ' Mary', 'When')",
+   "v": "(10, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.5991951823234558,
+   "rank": 1
+  },
+  {
+   "u": "(6, 2, ' Mary', 'When')",
+   "v": "(7, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.2884485721588135,
+   "rank": 2
+  },
+  {
+   "u": "(7, 'AH bias', ' Mary', ' Mary')",
+   "v": "(7, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.15750457346439362,
+   "rank": 3
+  },
+  {
+   "u": "(7, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(17, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.004586629569530487,
+   "rank": 2
+  },
+  {
+   "u": "(7, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(18, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.14225761592388153,
+   "rank": 3
+  },
+  {
+   "u": "(7, 'MLP', ' Mary', ' Mary')",
+   "v": "(10, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.1640615016222,
+   "rank": 4,
+   "child_decision": "expanded (real)"
+  },
+  {
+   "u": "(8, 'AH bias', ' to (1)', ' to (1)')",
+   "v": "(20, 'MLP', ' to (1)', ' to (1)')",
+   "type": "m",
+   "svs_used": null,
+   "weight": 0.1296049952507019,
+   "rank": 2
+  },
+  {
+   "u": "(8, 0, ' Mary', 'When')",
+   "v": "(19, 'MLP', ' Mary', ' Mary')",
+   "type": "m",
+   "svs_used": null,
+   "weight": -0.10548558831214905,
+   "rank": 2
+  }
+ ]
+}

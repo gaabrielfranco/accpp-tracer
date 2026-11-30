@@ -34,7 +34,25 @@ from .intervention import (
     _should_center,
 )
 from .models import get_model_config, ModelConfig
+from .mlp import (
+    MLPExpansionOptions,
+    MLPSite,
+    MLPTrace,
+    get_mlp_spec,
+    head_reader_operator,
+    mlp_input_components,
+    run_algorithm1,
+)
+from .mlp_expand import (
+    MLPExpander,
+    root_reader_linear,
+    root_reader_probe,
+    root_reader_prob,
+)
 from .rope import get_rotation_matrices
+from .value import ValueInputOptions, resolve_value_inputs
+from .prune import (Objective, PruneOptions, greedy_scope, prune_trace, readers_stand_in,
+                    resolve_prune, tight_options)
 from .signals import get_component_output
 from .tracing import trace_firing
 from ._typecheck import typechecked
@@ -536,6 +554,46 @@ def get_seeds_prob(
     )
 
 
+def _resolve_mlp_expansion(opt, model: HookedTransformer | None = None) -> MLPExpansionOptions | None:
+    """Accept None / False (off), True (defaults), or an MLPExpansionOptions.
+
+    ``True`` (the default of the trace methods) is off for a model without MLPs.
+    """
+    if opt is None or opt is False:
+        return None
+    if opt is True:
+        if model is not None and model.cfg.attn_only:
+            return None
+        return MLPExpansionOptions()
+    if isinstance(opt, MLPExpansionOptions):
+        return opt
+    raise TypeError(
+        "mlp_expansion must be None, a bool, or an MLPExpansionOptions instance "
+        f"(got {type(opt).__name__})."
+    )
+
+
+def _flow_defer(model: HookedTransformer, opts: MLPExpansionOptions | None,
+                vopts: ValueInputOptions | None = None) -> list | None:
+    """A list for deferred head firings if the global scheduler runs (min_flow or value inputs)."""
+    if vopts is not None:
+        if opts is not None and opts.mode != "path_summed":
+            raise ValueError("value_inputs with MLP expansion needs mode='path_summed' "
+                             "(or pass value_inputs=False)")
+        if opts is not None and model.cfg.attn_only:
+            raise ValueError("mlp_expansion needs a model with MLPs; pass mlp_expansion=None")
+        return []
+    if opts is None or opts.min_flow is None:
+        return None
+    if model.cfg.attn_only:
+        raise ValueError("MLPExpansionOptions.min_flow needs a model with MLPs")
+    return []
+
+
+def _ln_centers(model: HookedTransformer) -> bool:
+    return (model.cfg.normalization_type or "").startswith("LN")
+
+
 class Tracer:
     """ACC++ circuit tracer.
 
@@ -657,6 +715,11 @@ class Tracer:
         # position seen so far; grows on demand via _rotation_stack().
         self._R_stack: Tensor | None = None
 
+        # Greedy depth of the query/key trace (1 = ACC++). Set for the
+        # duration of a pruned trace (PruneOptions.kappa); see prune.greedy_scope.
+        self._greedy_kappa: float = 1.0
+        self._greedy_stats: dict | None = None
+
     def _rotation_stack(self, n_positions: int) -> Tensor | None:
         """Cached RoPE rotation matrices covering positions 0..n_positions-1.
 
@@ -684,6 +747,9 @@ class Tracer:
         top_k: int | None = None,
         tau: float | None = None,
         ig_steps: int | None = None,
+        mlp_expansion: MLPExpansionOptions | bool | None = True,
+        value_inputs: ValueInputOptions | bool | None = True,
+        prune: PruneOptions | bool | None = True,
     ) -> nx.MultiDiGraph:
         """Trace a single prompt (Level 3 — simplest API).
 
@@ -742,9 +808,32 @@ class Tracer:
                 See :meth:`extract_edge_signal` for the full flavor semantics.
             prepend_bos: Whether to prepend BOS token. None (default) uses
                 TransformerLens's model default. True/False overrides explicitly.
+            mlp_expansion: Expand MLP nodes upstream (Algorithm 1; see
+                :class:`~accpp_tracer.mlp.MLPExpansionOptions`). ``True``
+                (default) uses the default options (path-summed expansion,
+                ``min_flow=1e-3``); off for a model without MLPs. ``False`` /
+                ``None`` leaves MLPs as leaves.
+            value_inputs: Trace the value inputs of head firings (see
+                :class:`~accpp_tracer.value.ValueInputOptions`): edges
+                ``type="v"`` from the components at a firing's source position
+                that make up what its readers read through its value. ``True``
+                (default) the default options; ``False`` / ``None`` off. Works
+                with or without ``mlp_expansion`` (path-summed mode only).
+            prune: Frozen-necessity pruning (see
+                :class:`~accpp_tracer.prune.PruneOptions`). ``True`` (default):
+                trace tightly (query/key greedy ``kappa=0.2``, MLP ``eps=0.05``,
+                value ``eps=0.02``, ``k_max=40``), compute every model node's
+                frozen necessity (one forward pass per head or MLP output in
+                the trace) and keep the nodes with necessity ``>= 0.01``.
+                ``False`` / ``None``: return the ACC++ trace as is (no tight
+                settings). With linear seeding the objective is the real logit
+                (difference) at the last position; with probability-aware
+                seeding the log-likelihood J of the support. Plain ACC++ is
+                ``mlp_expansion=False, value_inputs=False, prune=False``.
 
         Returns:
-            nx.MultiDiGraph — the traced circuit graph.
+            nx.MultiDiGraph — the traced circuit graph (pruned by default;
+            ``G.graph["prune"]`` holds the necessities and checks).
         """
         model = self.model
 
@@ -828,7 +917,7 @@ class Tracer:
                 ) + "}"
             root_node = (root_label, idx_to_token[end_token_pos])
 
-            return self.trace_from_cache(
+            return self._trace_cache(
                 cache=cache,
                 logit_direction=None,
                 end_token_pos=end_token_pos,
@@ -840,6 +929,9 @@ class Tracer:
                 target_tokens=token_ids,
                 tau=tau,
                 ig_steps=ig_steps,
+                mlp_expansion=mlp_expansion,
+                value_inputs=value_inputs,
+                prune=prune,
             )
 
         if seeding != "linear":
@@ -900,7 +992,7 @@ class Tracer:
                 # Preserve backward-compatible root node label for single-token callers
                 root_nodes.append(("Logit direction", idx_to_token[end_token_pos]))
 
-        return self.trace_from_cache(
+        return self._trace_cache(
             cache=cache,
             logit_direction=logit_directions[0] if not multi else logit_directions,
             end_token_pos=end_token_pos,
@@ -909,6 +1001,10 @@ class Tracer:
             prompt_idx=0,
             attn_weight_thresh=attn_weight_thresh,
             signals=signals,
+            mlp_expansion=mlp_expansion,
+            value_inputs=value_inputs,
+            prune=prune,
+            score_pairs=[(t, wrong_token) for t in token_ids],
         )
 
     def trace_from_cache(
@@ -925,6 +1021,9 @@ class Tracer:
         q_star: Tensor | None = None,
         tau: float | None = None,
         ig_steps: int | None = None,
+        mlp_expansion: MLPExpansionOptions | bool | None = True,
+        value_inputs: ValueInputOptions | bool | None = True,
+        prune: PruneOptions | bool | None = True,
     ) -> nx.MultiDiGraph:
         """Trace from a pre-computed cache (Level 2 — advanced API).
 
@@ -975,11 +1074,32 @@ class Tracer:
                 ``"rotated_normalized" / "normalized" / "raw"``. Default:
                 ``None`` (no signals stored). See :meth:`extract_edge_signal` for
                 the full flavor semantics.
+            mlp_expansion: Expand MLP nodes upstream; see :meth:`trace`.
+                Requires unique labels in ``idx_to_token``.
+            value_inputs: Trace head firings' value inputs; see :meth:`trace`.
+            prune: Frozen-necessity pruning; see :meth:`trace`. The removal
+                passes re-run the model from ``cache["blocks.0.hook_resid_pre"]``
+                at ``prompt_idx`` (positions ``0..end_token_pos``; left-padded
+                batches are not supported). With linear seeding the objective
+                is ``ln_final(x) . logit_direction`` (the quantity ACC++
+                decomposes); with ``target_tokens`` the log-likelihood J.
 
         Returns:
             nx.MultiDiGraph — the traced circuit graph. Empty if no direction
             produces seeds with at least one attention head.
         """
+        return self._trace_cache(
+            cache, logit_direction, end_token_pos, idx_to_token, root_node, prompt_idx,
+            attn_weight_thresh, signals, target_tokens, q_star, tau, ig_steps,
+            mlp_expansion, value_inputs, prune,
+        )
+
+    def _trace_cache(
+        self, cache, logit_direction, end_token_pos, idx_to_token, root_node, prompt_idx=0,
+        attn_weight_thresh="dynamic", signals=None, target_tokens=None, q_star=None, tau=None,
+        ig_steps=None, mlp_expansion=True, value_inputs=True, prune=True, score_pairs=None,
+    ) -> nx.MultiDiGraph:
+        """trace_from_cache; ``score_pairs`` = [(answer_id, wrong_id)] per root makes pruning score real logits."""
         model = self.model
 
         if (logit_direction is None) == (target_tokens is None):
@@ -1002,15 +1122,43 @@ class Tracer:
 
         dirs = [logit_direction] if isinstance(logit_direction, Tensor) else logit_direction
         roots = [root_node] if isinstance(root_node, tuple) else root_node
+        mlp_opts, v_opts, p_opts = self._resolve_options(mlp_expansion, value_inputs, prune)
+        ig_steps = 64 if ig_steps is None else ig_steps
 
-        return self._trace_from_cache_inner(
-            model, cache, dirs, roots, prompt_idx, end_token_pos,
-            idx_to_token, attn_weight_thresh, signals,
-            target_tokens=target_tokens,
-            q_star=q_star,
-            tau=0.8 if tau is None else tau,
-            ig_steps=64 if ig_steps is None else ig_steps,
-        )
+        with greedy_scope(self, p_opts) as gstats:
+            G, X, root_readers = self._trace_from_cache_inner(
+                model, cache, dirs, roots, prompt_idx, end_token_pos,
+                idx_to_token, attn_weight_thresh, signals,
+                target_tokens=target_tokens,
+                q_star=q_star,
+                tau=0.8 if tau is None else tau,
+                ig_steps=ig_steps,
+                mlp_expansion=mlp_opts,
+                value_inputs=v_opts,
+                need_readers=p_opts is not None,
+            )
+        if p_opts is None:
+            return G
+        if target_tokens is not None:
+            if q_star is None:
+                z = cache["ln_final.hook_normalized"][prompt_idx, end_token_pos] @ model.W_U + model.b_U
+                pT = torch.softmax(z, dim=-1)[torch.as_tensor(target_tokens, device=z.device)]
+                q_star = pT / pT.sum()
+            obj = Objective("prob", roots, end_token_pos, support=list(target_tokens), q_star=q_star)
+        elif score_pairs is not None:
+            obj = Objective("logit_tokens", roots, end_token_pos, pairs=list(score_pairs))
+        else:
+            obj = Objective("linear", roots, end_token_pos, directions=list(dirs))
+        if X is None:
+            X = readers_stand_in(self, cache, prompt_idx, root_readers)
+        return prune_trace(self, G, X, cache, prompt_idx, idx_to_token, obj, p_opts, gstats)
+
+    def _resolve_options(self, mlp_expansion, value_inputs, prune):
+        """Resolve the three option arguments; pruning replaces the trace settings by its tight ones."""
+        p_opts = resolve_prune(prune)
+        mlp_opts, v_opts = tight_options(
+            p_opts, _resolve_mlp_expansion(mlp_expansion, self.model), resolve_value_inputs(value_inputs))
+        return mlp_opts, v_opts, p_opts
 
     @torch.no_grad()
     def trace_from_probe(
@@ -1024,6 +1172,9 @@ class Tracer:
         prompt_idx: int = 0,
         attn_weight_thresh: str | float | Callable[[int], float] = "dynamic",
         signals: Literal[None, "rotated_normalized", "normalized", "raw"] = None,
+        mlp_expansion: MLPExpansionOptions | bool | None = True,
+        value_inputs: ValueInputOptions | bool | None = True,
+        prune: PruneOptions | bool | None = True,
     ) -> nx.MultiDiGraph:
         """Trace the circuit that writes a linear probe direction read at an
         intermediate layer (no logit / vocabulary objective).
@@ -1037,7 +1188,28 @@ class Tracer:
         ``probe_direction`` must already be oriented toward the side to trace
         (e.g. +w toward "true", -w toward "false"); orientation and any
         mean-centering are the caller's responsibility.
+
+        ``mlp_expansion`` expands MLP nodes upstream as in :meth:`trace`; an
+        MLP seed is read through the unit probe direction. ``value_inputs`` as in
+        :meth:`trace`. ``prune`` as in :meth:`trace`, with the probe readout
+        ``x . probe_direction`` at ``blocks.{layer}.hook_resid_post`` as the
+        objective; the root signals are removed there and the removal passes
+        stop at that layer.
         """
+        mlp_opts, v_opts, p_opts = self._resolve_options(mlp_expansion, value_inputs, prune)
+        with greedy_scope(self, p_opts) as gstats:
+            G, X, readers = self._trace_from_probe_inner(
+                cache, probe_direction, layer, end_token_pos, idx_to_token, root_node, prompt_idx,
+                attn_weight_thresh, signals, mlp_opts, v_opts)
+        if p_opts is None:
+            return G
+        if X is None:
+            X = readers_stand_in(self, cache, prompt_idx, readers)
+        obj = Objective("probe", [root_node], end_token_pos, direction=probe_direction.detach(), layer=layer)
+        return prune_trace(self, G, X, cache, prompt_idx, idx_to_token, obj, p_opts, gstats)
+
+    def _trace_from_probe_inner(self, cache, probe_direction, layer, end_token_pos, idx_to_token, root_node,
+                                prompt_idx, attn_weight_thresh, signals, mlp_opts, v_opts):
         model = self.model
 
         # --- Step 1: per-component contributions to the probe direction ---
@@ -1071,15 +1243,19 @@ class Tracer:
         # exists (leaf-only seeds carry no circuit to recurse).
         G = nx.MultiDiGraph()
         is_traced: dict[tuple, int] = {}
+        defer = _flow_defer(model, mlp_opts, v_opts)
         if len(trace_seeds) > 0 and any(
             ah_idx < model.cfg.n_heads for _, ah_idx, _ in trace_seeds
         ):
             self._add_seeds_to_graph(
                 G, is_traced, trace_seeds, seeds_contrib, root_node,
                 cache, idx_to_token, prompt_idx, end_token_pos,
-                attn_weight_thresh, signals,
+                attn_weight_thresh, signals, defer=defer,
             )
-        return G
+        readers = {root_node: root_reader_probe(probe_direction)}
+        G, X = self._maybe_expand_mlps(G, is_traced, cache, idx_to_token, prompt_idx, attn_weight_thresh,
+                                       signals, readers, mlp_opts, defer, v_opts)
+        return G, X, readers
 
     @torch.no_grad()
     def _trace_from_cache_inner(
@@ -1097,10 +1273,18 @@ class Tracer:
         q_star=None,
         tau=0.8,
         ig_steps=64,
+        mlp_expansion: MLPExpansionOptions | None = None,
+        value_inputs: ValueInputOptions | None = None,
+        need_readers: bool = False,
     ):
+        """Returns (G, expander or None, root readers)."""
         # Build circuit graph — shared across all directions
         G = nx.MultiDiGraph()
         is_traced: dict[tuple, int] = {}
+        root_readers: dict[tuple, Tensor] = {}
+        center = _ln_centers(model)
+        defer = _flow_defer(model, mlp_expansion, value_inputs)
+        need_readers = need_readers or mlp_expansion is not None or value_inputs is not None
 
         # CHANGED (v0.3.0): probability-aware seeding path — one objective,
         # one root node.
@@ -1124,9 +1308,19 @@ class Tracer:
                 self._add_seeds_to_graph(
                     G, is_traced, trace_seeds, seeds_contrib, roots[0],
                     cache, idx_to_token, prompt_idx, end_token_pos,
-                    attn_weight_thresh, signals,
+                    attn_weight_thresh, signals, defer=defer,
                 )
-            return G
+                if need_readers:
+                    root_readers[roots[0]] = root_reader_prob(
+                        model, cache, prompt_idx, target_tokens, end_token_pos,
+                        q_star, ig_steps, center,
+                    )
+            G, X = self._maybe_expand_mlps(
+                G, is_traced, cache, idx_to_token, prompt_idx,
+                attn_weight_thresh, signals, root_readers, mlp_expansion, defer,
+                value_inputs,
+            )
+            return G, X, root_readers
 
         for direction, root in zip(dirs, roots):
             # Get seeds for this direction
@@ -1153,10 +1347,91 @@ class Tracer:
             self._add_seeds_to_graph(
                 G, is_traced, trace_seeds, seeds_contrib, root,
                 cache, idx_to_token, prompt_idx, end_token_pos,
-                attn_weight_thresh, signals,
+                attn_weight_thresh, signals, defer=defer,
             )
+            if need_readers:
+                root_readers[root] = root_reader_linear(
+                    direction,
+                    cache["ln_final.hook_scale"][prompt_idx, end_token_pos],
+                    center,
+                )
 
-        return G
+        G, X = self._maybe_expand_mlps(
+            G, is_traced, cache, idx_to_token, prompt_idx,
+            attn_weight_thresh, signals, root_readers, mlp_expansion, defer,
+            value_inputs,
+        )
+        return G, X, root_readers
+
+    def _maybe_expand_mlps(
+        self, G, is_traced, cache, idx_to_token, prompt_idx,
+        attn_weight_thresh, signals, root_readers, mlp_expansion, deferred=None,
+        value_inputs=None,
+    ):
+        """Run MLP expansion (report Sections 7-8) and/or value-input tracing, if requested.
+
+        Returns (G, the MLPExpander or None)."""
+        if (mlp_expansion is None and value_inputs is None) or G.number_of_edges() == 0:
+            return G, None
+        if mlp_expansion is not None and self.model.cfg.attn_only:
+            warnings.warn("mlp_expansion ignored: the model has no MLPs.", UserWarning)
+            if value_inputs is None:
+                return G, None
+            mlp_expansion = None
+        X = MLPExpander(
+            self, G, is_traced, cache, idx_to_token, prompt_idx,
+            attn_weight_thresh, signals, root_readers, mlp_expansion,
+            deferred=deferred, value_opts=value_inputs,
+        )
+        X.run()
+        return G, X
+
+    @torch.no_grad()
+    def trace_mlp_edge(
+        self,
+        cache: ActivationCache,
+        mlp_layer: int,
+        pos: int,
+        head_layer: int,
+        head: int,
+        edge_type: Literal["d", "s"],
+        svs_used: list[int],
+        prompt_idx: int = 0,
+        eps: float = 0.1,
+        k_max: int | None = None,
+        quad_points: int = 64,
+    ) -> MLPTrace:
+        """Trace one MLP -> attention-head edge with Algorithm 1 (Level 1, per reader).
+
+        Finds the upstream components of MLP ``mlp_layer`` at position ``pos``
+        that produce the signal head ``(head_layer, head)`` reads from it
+        through singular vectors ``svs_used`` on side ``edge_type`` (``"d"``:
+        query, the MLP sits at the head's destination; ``"s"``: key, at its
+        source). The head's reader operator is ACC++'s own signal coordinates
+        (RoPE pulled back to ``pos``).
+
+        Returns:
+            :class:`~accpp_tracer.mlp.MLPTrace`. ``trace.ids`` are component
+            ids ``(layer, comp_id, src_token)``; ``trace.selected`` indexes
+            them in selection order; ``trace.shares`` are the linear shares.
+        """
+        if edge_type not in ("d", "s"):
+            raise ValueError(f"edge_type must be 'd' or 's', got {edge_type!r}")
+        if not 0 <= mlp_layer < head_layer:
+            raise ValueError("need 0 <= mlp_layer < head_layer")
+        if len(svs_used) == 0:
+            raise ValueError("svs_used must be non-empty")
+        spec = get_mlp_spec(self.model)
+        ids, O, z = mlp_input_components(
+            self.model, self.config, spec, cache, prompt_idx, mlp_layer, pos
+        )
+        site = MLPSite(self.model, spec, mlp_layer, z, quad_points)
+        WT = head_reader_operator(
+            self.model, self.config, cache, prompt_idx, self.U, self.VT,
+            self.W_Q_pinv, self.W_K_pinv, self._rotation_stack(pos + 1),
+            head_layer, head, edge_type, list(svs_used), pos, spec.center,
+        )
+        return run_algorithm1(site, O, ids, WT, eps, k_max, pos)
 
     def _add_seeds_to_graph(
         self,
@@ -1171,12 +1446,15 @@ class Tracer:
         end_token_pos: int,
         attn_weight_thresh: str | float | Callable[[int], float],
         signals: Literal[None, "rotated_normalized", "normalized", "raw"],
+        defer: list | None = None,
     ) -> None:
         """Add root edges for the given seeds and recurse into AH seeds.
 
         Mutates ``G`` and ``is_traced`` in place. Every seed gets an edge to
         ``root`` weighted by its ``seeds_contrib`` value; attention-head seeds
-        are additionally traced recursively upstream.
+        are additionally traced recursively upstream, or, if ``defer`` is a
+        list, appended to it as ``(layer, head, dest, src)`` for a scheduler
+        (flow-ordered MLP expansion, ``MLPExpansionOptions.min_flow``).
         """
         model = self.model
         for layer, ah_idx, src_token in trace_seeds:
@@ -1198,7 +1476,9 @@ class Tracer:
                 )
 
             # Recursively trace upstream for AH seeds
-            if ah_idx < model.cfg.n_heads:
+            if ah_idx < model.cfg.n_heads and defer is not None:
+                defer.append((layer, ah_idx, end_token_pos, src_token))
+            elif ah_idx < model.cfg.n_heads:
                 if (layer, ah_idx, end_token_pos, src_token) not in is_traced:
                     self._trace_recursive(
                         cache,
@@ -1227,6 +1507,7 @@ class Tracer:
         src_token: int,
         attn_weight_thresh: str | float | Callable[[int], float],
         signals: Literal[None, "rotated_normalized", "normalized", "raw"] = None,
+        defer: list | None = None,
     ) -> None:
         """Recursively trace upstream contributions and build circuit graph.
 
@@ -1244,6 +1525,9 @@ class Tracer:
             signals: When non-None, attach the primary signal (in the requested
                 flavor) to each non-seed edge under the key ``"signal"``, plus a
                 ``"signal_flavor"`` attribute recording which flavor was stored.
+            defer: If a list, do not recurse: append each upstream head firing
+                ``(layer, head, dest, src)`` to it instead (used by the
+                flow-ordered scheduler of ``MLPExpander``).
         """
         is_traced[(layer, ah_idx, dest_token, src_token)] = 1
 
@@ -1288,6 +1572,8 @@ class Tracer:
             self.device,
             attn_weight_thresh_eval,
             R_stack=self._rotation_stack(dest_token + 1),
+            kappa=self._greedy_kappa,
+            stats=self._greedy_stats,
         )
 
         ah_idx_label = get_ah_idx_label(ah_idx, self.model.cfg.n_heads)
@@ -1370,7 +1656,9 @@ class Tracer:
                     G.edges[node_upstream, node_downstream, key]["signal"] = signal.detach().cpu()
                     G.edges[node_upstream, node_downstream, key]["signal_flavor"] = signals
 
-                if upstream_ah_idx < self.model.cfg.n_heads:
+                if upstream_ah_idx < self.model.cfg.n_heads and defer is not None:
+                    defer.append((upstream_layer, upstream_ah_idx, dest_token, upstream_src_token))
+                elif upstream_ah_idx < self.model.cfg.n_heads:
                     if (
                         upstream_layer,
                         upstream_ah_idx,
@@ -1455,7 +1743,9 @@ class Tracer:
                     G.edges[node_upstream, node_downstream, key]["signal"] = signal.detach().cpu()
                     G.edges[node_upstream, node_downstream, key]["signal_flavor"] = signals
 
-                if upstream_ah_idx < self.model.cfg.n_heads:
+                if upstream_ah_idx < self.model.cfg.n_heads and defer is not None:
+                    defer.append((upstream_layer, upstream_ah_idx, src_token, upstream_src_token))
+                elif upstream_ah_idx < self.model.cfg.n_heads:
                     if (
                         upstream_layer,
                         upstream_ah_idx,
